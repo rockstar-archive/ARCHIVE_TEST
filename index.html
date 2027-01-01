@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Archive Tracker Viewer</title>
+  <meta name="description" content="Private client-side tracker viewer for Google Sheets." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <div class="top-colorbar" aria-hidden="true"></div>
+  <!-- Access Key Gate -->
+  <div class="gate-screen" id="gateScreen">
+    <div class="gate-card">
+      <div class="gate-header">
+        <div class="brand-mark gate-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="gate-title">Protected Tracker</h1>
+          <p class="gate-subtitle">Enter the source Google Sheet URL or ID to unlock and load the archive tracker.</p>
+        </div>
+      </div>
+
+      <form id="gateForm" class="gate-form" autocomplete="off">
+        <label class="field-label" for="gateKeyInput">Access Key (Sheet URL or ID)</label>
+        <input
+          type="password"
+          id="gateKeyInput"
+          class="field-input gate-input"
+          placeholder="https://docs.google.com/spreadsheets/d/..."
+          spellcheck="false"
+          required
+        />
+        <div class="gate-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="gateShowKey" />
+            <span>Show key</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="gateRemember" />
+            <span>Remember on this device</span>
+          </label>
+        </div>
+
+        <div class="gate-error hidden" id="gateError" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary gate-submit" id="gateSubmitBtn">
+          <span id="gateSubmitText">Unlock &amp; Load</span>
+        </button>
+      </form>
+
+      <div class="gate-divider"><span>or</span></div>
+
+      <label class="btn btn-ghost btn-sm file-btn" style="width:100%;">
+        <span>Open local .xlsx file instead</span>
+        <input type="file" id="gateFileInput" accept=".xlsx,.xlsm" hidden />
+      </label>
+
+      <p class="gate-footnote">
+        No spreadsheet URLs or data are stored in this repository. Everything loads directly in your browser from your key. Bookmark <code>#key=&lt;sheet-id&gt;</code> for direct access.
+      </p>
+    </div>
+
+    <button class="icon-btn gate-theme-btn" id="gateThemeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell hidden" id="appShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Tracker navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title" id="brandTitle">Archive Tracker</span>
+          <span class="brand-sub" id="brandSub">Live Google Sheet</span>
+        </div>
+        <button class="icon-btn sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">Explore</div>
+          <button class="nav-item active" data-view="overview">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            </span>
+            <span class="nav-label">Overview</span>
+          </button>
+          <button class="nav-item" data-view="database">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </span>
+            <span class="nav-label">Full Database</span>
+            <span class="nav-badge" id="navTotalCount">—</span>
+          </button>
+          <button class="nav-item" data-view="info">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </span>
+            <span class="nav-label">Info</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <button class="nav-group-toggle" id="typeMenuToggle" aria-expanded="true">
+            <span>Content Types</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-sublist" id="sidebarTypeList"></div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a id="openSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>Open Google Sheet</span>
+        </a>
+        <a id="sidebarInviteLink" href="#" target="_blank" rel="noopener noreferrer" class="footer-link hidden">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Community Invite</span>
+        </a>
+        <button class="footer-link footer-lock-btn" id="lockBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Lock &amp; Clear Key</span>
+        </button>
+        <div class="footer-meta" id="footerSyncInfo">Waiting to sync…</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="globalSearch" placeholder="Search archives, devkits, lost/wanted media, owners, details…" autocomplete="off" />
+            <kbd class="search-kbd">/</kbd>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="sync-pill" id="syncPill" title="Live connection status">
+            <span class="sync-dot"></span>
+            <span id="syncPillText">Connecting…</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshBtn" title="Fetch fresh data from Google Sheets">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="btn-label-hide-sm">Refresh</span>
+          </button>
+          <button class="icon-btn" id="copyKeyLinkBtn" title="Copy direct unlock link (#key=...)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <button class="icon-btn" id="settingsBtn" title="Sheet source &amp; upload">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button class="icon-btn" id="themeToggle" title="Toggle light / dark theme" aria-label="Toggle theme">
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="state-card" id="loadingState">
+          <div class="spinner"></div>
+          <h2 id="loadingTitle">Fetching live tracker…</h2>
+          <p id="loadingSub">Downloading workbook export so every entry, section, link, and color-coded devkit item stays up to date.</p>
+        </div>
+
+        <div class="state-card error-card hidden" id="errorState">
+          <div class="error-icon">!</div>
+          <h2>Could not load the spreadsheet</h2>
+          <p id="errorMessage">The browser couldn't fetch the Google Sheet directly.</p>
+          <div class="error-actions">
+            <button class="btn btn-primary" id="retryBtn">Try Again</button>
+            <button class="btn btn-secondary" id="errorChangeKeyBtn">Change Key</button>
+            <label class="btn btn-ghost file-btn">
+              <span>Load local .xlsx file</span>
+              <input type="file" id="fallbackFileInput" accept=".xlsx,.xlsm" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div id="appViews" class="hidden"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-over Detail Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="detail-drawer hidden" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <div class="drawer-header-meta" id="drawerHeaderMeta"></div>
+      <div class="drawer-header-actions">
+        <button class="icon-btn" id="drawerPrevBtn" title="Previous entry (←)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="icon-btn" id="drawerNextBtn" title="Next entry (→)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="icon-btn" id="drawerCloseBtn" title="Close (Esc)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Data Source Settings</h3>
+        <button class="icon-btn" id="settingsCloseBtn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="sheetUrlInput">Google Sheets URL or ID (Key)</label>
+        <input type="text" id="sheetUrlInput" class="field-input" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" spellcheck="false" />
+        <p class="field-hint">Parses multi-tag types, section dividers (e.g. Lost / Wanted Media), rich-text devkit status colors, and invite tabs dynamically on every load.</p>
+        <div class="modal-divider"></div>
+        <div class="modal-row">
+          <div>
+            <div class="field-label">Manual .xlsx Upload</div>
+            <div class="field-hint">Optional offline backup if Google Sheets is unreachable.</div>
+          </div>
+          <label class="btn btn-secondary btn-sm file-btn">
+            <span>Choose file</span>
+            <input type="file" id="modalFileInput" accept=".xlsx,.xlsm" hidden />
+          </label>
+        </div>
+        <div class="modal-row">
+          <div>
+            <div class="field-label">Lock &amp; wipe stored key</div>
+            <div class="field-hint">Removes the saved key and cached snapshot from this browser.</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="clearCacheBtn">Lock &amp; Clear</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="copyShareModalBtn">Copy #key Link</button>
+        <button class="btn btn-primary" id="saveSheetBtn">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="parser.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
